@@ -2,22 +2,22 @@ import os
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, fbeta_score
 from sklearn.metrics import roc_auc_score, average_precision_score, confusion_matrix
 from sklearn.metrics import RocCurveDisplay, PrecisionRecallDisplay
 import numpy as np
 
 def optimize_threshold(y_true, y_prob):
-    """Finds the threshold that maximizes F1 score."""
+    """Finds the threshold that maximizes F0.5 score (prioritizing precision)."""
     best_threshold = 0.5
-    best_f1 = 0
+    best_f05 = 0
     thresholds = np.linspace(0.1, 0.9, 81)
     
     for t in thresholds:
         y_pred = (y_prob >= t).astype(int)
-        f1 = f1_score(y_true, y_pred, zero_division=0)
-        if f1 > best_f1:
-            best_f1 = f1
+        f05 = fbeta_score(y_true, y_pred, beta=0.5, zero_division=0)
+        if f05 > best_f05:
+            best_f05 = f05
             best_threshold = t
             
     return best_threshold
