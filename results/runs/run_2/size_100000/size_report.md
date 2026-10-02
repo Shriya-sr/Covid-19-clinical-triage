@@ -1,0 +1,16 @@
+# Dataset Size Report: 100000\n\n> **Date Executed:** 2026-10-02 12:21:31\n> **Original Dataset Shape:** (1048575, 22)\n\n## Execution Strategies\n- **Data Sampling**: Stratified sampling was applied to precisely limit the input dataset to the target subset size, ensuring classes remained balanced.\n- **Data Split (70/15/15)**: The subset was split into 70% Training, 15% Validation, and 15% Testing segments.\n- **Imbalance Management (SMOTE)**: Synthetic Minority Over-sampling Technique (SMOTE) was injected into the training pipeline to synthesize records for minority classes (severe outcomes), creating robust decision boundaries.\n- **Threshold Optimization (F0.5 Score)**: To combat the 'Accuracy Paradox', the probability decision threshold was dynamically tuned on the Validation Set to maximize the **F0.5 Score** (weighing Precision higher than Recall). This drastically reduces False Positives.\n\n## 📊 Evaluation Results\n\n### Target Task: `ICU`\n| Model               |   Threshold |   Accuracy |   Precision |   Recall |       F1 |   ROC-AUC |   PR-AUC |
+|:--------------------|------------:|-----------:|------------:|---------:|---------:|----------:|---------:|
+| Logistic Regression |        0.72 |   0.873    |    0.257377 | 0.239147 | 0.247927 |  0.746406 | 0.213074 |
+| Decision Tree       |        0.67 |   0.898333 |    0.320946 | 0.144707 | 0.199475 |  0.728463 | 0.19303  |
+| Random Forest       |        0.25 |   0.778333 |    0.177977 | 0.423458 | 0.25062  |  0.68345  | 0.154756 |
+| XGBoost             |        0.51 |   0.849533 |    0.216687 | 0.274943 | 0.242363 |  0.733448 | 0.199406 |\n\n### Target Task: `INTUBED`\n| Model               |   Threshold |   Accuracy |   Precision |   Recall |       F1 |   ROC-AUC |   PR-AUC |
+|:--------------------|------------:|-----------:|------------:|---------:|---------:|----------:|---------:|
+| Logistic Regression |        0.66 |   0.775933 |    0.317757 | 0.246565 | 0.27767  |  0.669708 | 0.27866  |
+| Decision Tree       |        0.65 |   0.788533 |    0.344244 | 0.232824 | 0.277778 |  0.673121 | 0.276613 |
+| Random Forest       |        0.35 |   0.661333 |    0.239186 | 0.430534 | 0.307525 |  0.614706 | 0.235622 |
+| XGBoost             |        0.5  |   0.760933 |    0.302857 | 0.283206 | 0.292702 |  0.66629  | 0.278458 |\n\n### Target Task: `DEATH`\n| Model               |   Threshold |   Accuracy |   Precision |   Recall |       F1 |   ROC-AUC |   PR-AUC |
+|:--------------------|------------:|-----------:|------------:|---------:|---------:|----------:|---------:|
+| Logistic Regression |        0.9  |   0.933333 |    0.547152 | 0.532243 | 0.539595 |  0.937789 | 0.576029 |
+| Decision Tree       |        0.9  |   0.931867 |    0.536406 | 0.52861  | 0.532479 |  0.906653 | 0.493734 |
+| Random Forest       |        0.61 |   0.9226   |    0.473166 | 0.480472 | 0.476791 |  0.907737 | 0.447838 |
+| XGBoost             |        0.72 |   0.9356   |    0.57361  | 0.477748 | 0.521308 |  0.932897 | 0.552046 |\n\n
