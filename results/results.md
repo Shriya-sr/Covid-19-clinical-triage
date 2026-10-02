@@ -128,23 +128,6 @@ Accuracy of a model that predicts "no" for every patient. Any accuracy should be
 3. **Task difficulty differs a lot.** Death is predicted well (ROC-AUC ≈ 0.94), ICU moderately (≈ 0.78) and intubation weakly (≈ 0.69), which is plausible given the dataset lacks vitals, oxygen saturation and lab values.
 4. **Simplest sound choice:** XGBoost without weighting, plus a validation-tuned threshold per task, ties or leads on PR-AUC for all three tasks.
 
-# ⚖️ Comparison with the SMOTE + F0.5 Run (`run_2`)
-
-The `run_2` pipeline uses SMOTE and a threshold that maximizes F0.5 (favoring precision). Ours fixes recall at ≥ 0.85. The two use different splits and model settings, so compare the *direction*, not exact values. Figures below are `run_2` at 1,000,000 rows, best model by accuracy, versus our XGBoost (no weighting, tuned).
-
-| Task | Pipeline | Model | Accuracy | Precision | Recall | ROC-AUC (XGBoost) |
-|:---|:---|:---|---:|---:|---:|---:|
-| ICU | run_2 (SMOTE, F0.5) | Decision Tree | 90.42% | 38.11% | 15.14% | 0.753 |
-| ICU | This run (recall ≥ 0.85) | XGBoost | 59.59% | 16.10% | 85.82% | 0.786 |
-| INTUBED | run_2 (SMOTE, F0.5) | Logistic Regression | 76.52% | 31.49% | 29.28% | 0.674 |
-| INTUBED | This run (recall ≥ 0.85) | XGBoost | 49.67% | 23.60% | 84.12% | 0.697 |
-| DEATH | run_2 (SMOTE, F0.5) | XGBoost | 93.71% | 59.40% | 45.32% | 0.938 |
-| DEATH | This run (recall ≥ 0.85) | XGBoost | 89.82% | 40.72% | 84.87% | 0.945 |
-
-`run_2` reports higher accuracy and precision, but its ICU and intubation recall is far lower (15% and 29% for the highlighted models), i.e. most severe cases are missed. Our setting catches about 85% of them at the price of more false alarms. Which operating point is right depends on the clinical goal; the report should state the choice explicitly.
-
----
-
 # 📎 Appendix: Default 0.5 Threshold Results
 
 Shown for transparency. Models trained with different strategies produce differently scaled probabilities, so `0.5` is **not** a like-for-like cutoff across strategies.
@@ -199,21 +182,3 @@ Shown for transparency. Models trained with different strategies produce differe
 | Random Forest | undersample 0.3 | 91.84% | 46.62% | 76.74% | 0.580 | 0.849 | 0.558 |
 | Random Forest | undersample 0.5 | 89.79% | 40.59% | 84.40% | 0.548 | 0.873 | 0.541 |
 | Random Forest | undersample 1.0 | 86.10% | 33.40% | 89.98% | 0.487 | 0.879 | 0.496 |
-
----
-
-## ▶️ How to Reproduce
-
-```
-pip install xgboost scikit-learn pandas numpy imbalanced-learn
-cd src
-python run_experiments.py
-```
-Outputs: `results/metrics/<task>_sampling_experiments.csv`.
-
-## ⚠️ Limitations
-
-- Single train/validation/test split and a single random seed; differences of about 0.01 in AUC between strategies are within noise and should not be over-interpreted.
-- The death task uses a stratified 300,000-row subsample for speed.
-- Only demographics and comorbidities are available; intubation in particular depends on clinical signals not present in this dataset.
-- Results use the recall target 0.85 only; other targets (e.g. 0.70 or 0.90) will shift accuracy and precision.
