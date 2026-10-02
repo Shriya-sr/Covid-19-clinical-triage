@@ -11,7 +11,6 @@ This report aggregates the best-performing models and conclusions from both appr
 ---
 
 ## 🔬 Approach A: Dataset Scaling & Synthetic Oversampling (SMOTE)
-*Developed by: Agent Antigravity*
 
 ### Methodology
 - **Imbalance Handling:** `imblearn.SMOTE` (Synthetic Minority Over-sampling Technique) applied strictly to the training set to synthesize artificial records for the minority class.
@@ -34,7 +33,6 @@ By forcing the model to prioritize the **F0.5 metric**, this approach resulted i
 ---
 
 ## 🔬 Approach B: Resampling Ablation & Recall Thresholding
-*Developed by: External AI Collaborator*
 
 ### Methodology
 - **Imbalance Handling:** An ablation study tested 6 different strategies (class weights, undersampling, oversampling, and no weighting at all).
