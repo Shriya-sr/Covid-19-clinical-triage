@@ -10,22 +10,21 @@ def write_size_report(output_dir, size, tasks_metrics, df_shape):
     """Generates a highly structured, well-formatted markdown report for a specific subset size."""
     report_path = os.path.join(output_dir, 'size_report.md')
     with open(report_path, 'w') as f:
-        f.write(f"# 📊 Dataset Size Report: {size:,}\\n\\n")
-        f.write(f"> **Date Executed:** {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}  \\n")
-        f.write(f"> **Original Dataset Shape:** {df_shape[0]:,} rows, {df_shape[1]} columns\\n\\n")
+        f.write(f"# 📊 Dataset Size Report: {size:,}\n\n")
+        f.write(f"> **Original Dataset Shape:** {df_shape[0]:,} rows, {df_shape[1]} columns\n\n")
         
-        f.write("## 🛠️ Execution Strategies\\n\\n")
-        f.write("| Strategy | Description |\\n")
-        f.write("|----------|-------------|\\n")
-        f.write("| **Data Sampling** | Stratified sampling ensures classes remain perfectly balanced proportional to the full dataset. |\\n")
-        f.write("| **Data Split** | `70%` Training, `15%` Validation, `15%` Testing. |\\n")
-        f.write("| **Imbalance Management** | **SMOTE** (Synthetic Minority Over-sampling Technique) synthesizes records for severe minority outcomes during training. |\\n")
-        f.write("| **Threshold Optimization** | Probability thresholds tuned on the Validation Set to maximize the **F0.5 Score**, aggressively prioritizing Precision/Accuracy. |\\n\\n")
+        f.write("## 🛠️ Execution Strategies\n\n")
+        f.write("| Strategy | Description |\n")
+        f.write("|----------|-------------|\n")
+        f.write("| **Data Sampling** | Stratified sampling ensures classes remain perfectly balanced proportional to the full dataset. |\n")
+        f.write("| **Data Split** | `70%` Training, `15%` Validation, `15%` Testing. |\n")
+        f.write("| **Imbalance Management** | **SMOTE** (Synthetic Minority Over-sampling Technique) synthesizes records for severe minority outcomes during training. |\n")
+        f.write("| **Threshold Optimization** | Probability thresholds tuned on the Validation Set to maximize the **F0.5 Score**, aggressively prioritizing Precision/Accuracy. |\n\n")
         
-        f.write("## 📈 Evaluation Results\\n\\n")
+        f.write("## 📈 Evaluation Results\n\n")
         
         for task, metrics_df in tasks_metrics.items():
-            f.write(f"### Target Task: `{task.upper()}`\\n\\n")
+            f.write(f"### Target Task: `{task.upper()}`\n\n")
             
             # Format the dataframe nicely for the markdown table
             df_fmt = metrics_df.copy()
@@ -37,7 +36,7 @@ def write_size_report(output_dir, size, tasks_metrics, df_shape):
             df_fmt['PR-AUC'] = df_fmt['PR-AUC'].map('{:.3f}'.format)
             
             f.write(df_fmt[['Model', 'Threshold', 'Accuracy', 'Precision', 'Recall', 'F1', 'ROC-AUC']].to_markdown(index=False))
-            f.write("\\n\\n")
+            f.write("\n\n")
             
             # Write Conclusions based on the best model
             best_model_row = metrics_df.loc[metrics_df['Accuracy'].idxmax()]
@@ -45,36 +44,61 @@ def write_size_report(output_dir, size, tasks_metrics, df_shape):
             best_acc = best_model_row['Accuracy'] * 100
             best_prec = best_model_row['Precision'] * 100
             
-            f.write(f"#### 💡 Conclusion for {task.upper()}\\n")
+            f.write(f"#### 💡 Conclusion for {task.upper()}\n")
             f.write(f"The best performing model in terms of overall accuracy was **{best_name}**, achieving an accuracy of **{best_acc:.2f}%** and a precision of **{best_prec:.2f}%**. ")
-            f.write(f"The probability threshold was heavily adjusted (T={best_model_row['Threshold']:.2f}) to enforce stricter criteria for predicting positive cases, mitigating the high volume of false positives typically seen in highly imbalanced clinical data.\\n\\n")
-            f.write("---\\n\\n")
+            f.write(f"The probability threshold was heavily adjusted (T={best_model_row['Threshold']:.2f}) to enforce stricter criteria for predicting positive cases, mitigating the high volume of false positives typically seen in highly imbalanced clinical data.\n\n")
+            f.write("---\n\n")
             
-def write_run_summary(run_dir, sizes, run_id):
+def write_run_summary(run_dir, sizes, run_id, all_metrics, df_shape):
     """Generates a parent summary markdown file for the entire run."""
     summary_path = os.path.join(run_dir, f'run_summary.md')
     with open(summary_path, 'w') as f:
-        f.write(f"# 🚀 Run Summary: `{run_id}`\\n\\n")
-        f.write(f"**Execution Date:** {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\\n\\n")
+        f.write(f"# 🚀 Run Summary: `{run_id}`\n\n")
         
-        f.write("## 📋 Overview\\n")
+        f.write("## 📋 Overview\n")
         f.write(f"This batch executed the COVID-19 Triage Machine Learning pipeline sequentially across **{len(sizes)} distinct dataset scales** ({', '.join([str(s) for s in sizes])}). ")
-        f.write("The primary goal of this iteration was to resolve the 'Accuracy Paradox' by tuning probability thresholds for Precision/Accuracy (F0.5) instead of simple Recall (F1).\\n\\n")
+        f.write("The primary goal of this iteration was to resolve the 'Accuracy Paradox' by tuning probability thresholds for Precision/Accuracy (F0.5) instead of simple Recall (F1).\n\n")
         
-        f.write("## 🏗️ Architecture Details\\n\\n")
-        f.write("| Component | Configuration |\\n")
-        f.write("|-----------|---------------|\\n")
-        f.write("| **Splits** | Stratified `70%` Train, `15%` Validation, `15%` Test |\\n")
-        f.write("| **Resampling** | `imblearn.SMOTE` on the Training set |\\n")
-        f.write("| **Optimization** | Validation-set thresholding maximizing **F0.5** score |\\n\\n")
+        f.write("## 🏗️ Architecture Details\n\n")
+        f.write("| Component | Configuration |\n")
+        f.write("|-----------|---------------|\n")
+        f.write("| **Splits** | Stratified `70%` Train, `15%` Validation, `15%` Test |\n")
+        f.write("| **Resampling** | `imblearn.SMOTE` on the Training set |\n")
+        f.write("| **Optimization** | Validation-set thresholding maximizing **F0.5** score |\n\n")
         
-        f.write("## 📁 Directory Structure & Reports\\n")
-        f.write("Navigate into the specific subset folders below to read their exact metrics, conclusions, and view their Confusion Matrices / ROC curves:\\n\\n")
+        f.write("---\n\n")
+        f.write("# 📊 Detailed Run Results by Size\n\n")
         
-        f.write("| Subset Size | Artifacts Generated |\\n")
-        f.write("|-------------|---------------------|\\n")
         for size in sizes:
-            f.write(f"| 📁 `size_{size}/` | 📄 `size_report.md`, 📊 `figures/` |\\n")
+            f.write(f"## 🔹 Dataset Size: {size:,}\n\n")
+            if size not in all_metrics:
+                f.write("*No metrics available for this size.*\n\n")
+                continue
+                
+            tasks_metrics = all_metrics[size]
+            for task, metrics_df in tasks_metrics.items():
+                f.write(f"### Target Task: `{task.upper()}`\n\n")
+                
+                df_fmt = metrics_df.copy()
+                df_fmt['Accuracy'] = (df_fmt['Accuracy'] * 100).map('{:.2f}%'.format)
+                df_fmt['Precision'] = (df_fmt['Precision'] * 100).map('{:.2f}%'.format)
+                df_fmt['Recall'] = (df_fmt['Recall'] * 100).map('{:.2f}%'.format)
+                df_fmt['F1'] = df_fmt['F1'].map('{:.3f}'.format)
+                df_fmt['ROC-AUC'] = df_fmt['ROC-AUC'].map('{:.3f}'.format)
+                df_fmt['PR-AUC'] = df_fmt['PR-AUC'].map('{:.3f}'.format)
+                
+                f.write(df_fmt[['Model', 'Threshold', 'Accuracy', 'Precision', 'Recall', 'F1', 'ROC-AUC']].to_markdown(index=False))
+                f.write("\n\n")
+                
+                best_model_row = metrics_df.loc[metrics_df['Accuracy'].idxmax()]
+                best_name = best_model_row['Model']
+                best_acc = best_model_row['Accuracy'] * 100
+                best_prec = best_model_row['Precision'] * 100
+                
+                f.write(f"#### 💡 Conclusion for {task.upper()} (Size: {size:,})\n")
+                f.write(f"The best performing model in terms of overall accuracy was **{best_name}**, achieving an accuracy of **{best_acc:.2f}%** and a precision of **{best_prec:.2f}%**. ")
+                f.write(f"The probability threshold was heavily adjusted (T={best_model_row['Threshold']:.2f}) to enforce stricter criteria for predicting positive cases, mitigating the high volume of false positives typically seen in highly imbalanced clinical data.\n\n")
+            f.write("---\n\n")
 
 def get_next_run_dir(base_dir="../results/runs"):
     """Finds the next available run_N directory."""
@@ -120,6 +144,8 @@ if __name__ == "__main__":
     os.makedirs(run_dir, exist_ok=True)
     print(f"\\n{'='*50}\\nINITIALIZING {run_id.upper()}\\n{'='*50}")
     
+    all_metrics = {}
+    
     for size in sizes:
         print(f"\\n{'='*50}\\nSTARTING SUBSET SIZE: {size}\\n{'='*50}")
         size_dir = os.path.join(run_dir, f"size_{size}")
@@ -131,7 +157,8 @@ if __name__ == "__main__":
             tasks_metrics[task] = metrics_df
             
         write_size_report(size_dir, size, tasks_metrics, df.shape)
+        all_metrics[size] = tasks_metrics
         print(f"Subset {size} complete. Outputs saved in {size_dir}")
         
-    write_run_summary(run_dir, sizes, run_id)
+    write_run_summary(run_dir, sizes, run_id, all_metrics, df.shape)
     print(f"\\n{run_id.upper()} FULLY COMPLETE. Summary generated at {run_dir}/run_summary.md")
