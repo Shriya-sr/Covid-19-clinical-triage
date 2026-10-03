@@ -1,0 +1,10 @@
+Requested_Size,Task,Actual_Rows_Used
+50000,icu,50000
+50000,intubed,50000
+50000,death,50000
+100000,icu,100000
+100000,intubed,100000
+100000,death,100000
+500000,icu,192543
+500000,intubed,192706
+500000,death,500000
