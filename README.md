@@ -43,3 +43,33 @@ We evaluate four classification models inside a `scikit-learn` Pipeline with rob
 - `src/evaluation.py`: Handles validation-set threshold optimization, test-set scoring, and figure generation.
 - `src/run_pipeline.py`: The main entry point to execute scaled, versioned runs.
 - `results/runs/`: The destination for all generated metrics, charts, and automated markdown reports.
+---
+## Adaptation & Comparison: SMOTEENN and LASSO Methodology
+
+Following the methodology outlined in the reference literature (*"CT-based Patient Triage of COVID-19"*), we implemented an advanced comparative pipeline incorporating **SMOTEENN** and **LASSO** feature selection to contrast with our standard SMOTE approach.
+
+### 1. SMOTEENN (SMOTE + Edited Nearest Neighbours)
+- **Concept:** While standard SMOTE generates synthetic minority instances along feature-space line segments, it can inadvertently introduce borderline noisy cases in overlapping regions. SMOTEENN couples SMOTE over-sampling with Edited Nearest Neighbours (ENN) under-sampling, removing synthetic and majority samples whose labels differ from their nearest neighbors.
+- **Application:** Fitted strictly on the 70% training split using multi-core nearest neighbor search (`EditedNearestNeighbours(n_jobs=-1)`). Validation and test sets remain unaltered to prevent data leakage.
+
+### 2. LASSO Feature Selection (L1 Regularization)
+- **Concept:** In the original study, LASSO was used to reduce high-dimensional CT radiomics feature spaces down to key predictive signatures.
+- **Implementation:** Integrated via scikit-learn's `SelectFromModel` using L1-penalized Logistic Regression with the `saga` solver (`C=1.0`, `max_iter=5000` to ensure convergence), selecting only features with non-zero coefficients before model training.
+
+### 3. Key Findings: Standard SMOTE vs. SMOTEENN + LASSO
+Experiments evaluated both pipelines across sample sizes (50k, 100k, and 500k rows) with dual thresholding strategies (default 0.5 vs. validation-tuned F0.5/F1):
+- **Predictive Performance (AUROC):**
+  - **Mortality (DEATH):** Statistically indistinguishable ranking performance across large data sizes (Peak AUROC: `0.937` Standard SMOTE vs. `0.939` SMOTEENN + LASSO with XGBoost).
+  - **ICU Admission:** Comparable peak performance (`0.758` Decision Tree vs. `0.757` SMOTEENN XGBoost).
+  - **Mechanical Ventilation (INTUBED):** Standard SMOTE maintained a higher discriminative power (`0.677` vs. `0.660` AUROC).
+- **Clinical & Computational Trade-off:**
+  - While SMOTEENN and LASSO excel in high-dimensional domains like CT radiomics by eliminating redundant features, our clinical dataset comprises only 17 tabular features. Aggressive neighbor pruning (ENN) and sparsity constraints (LASSO) risk discarding subtle clinical boundary signals that non-linear tree ensembles (XGBoost, Random Forest) leverage effectively.
+  - Furthermore, ENN exhibits quadratic $O(N^2)$ neighbor computation scaling, making Standard SMOTE significantly more scalable and computationally efficient without loss in diagnostic accuracy.
+
+### SMOTEENN & LASSO Code Structure
+- `src/smotteen&lassocode/run_smoteenn_lasso_sizes.py`: Pipeline running SMOTEENN + LASSO across 50k, 100k, and 500k subsets.
+- `src/smotteen&lassocode/generate_smoteenn_report.py`: Aggregates metrics and generates the SMOTEENN summary report.
+- `src/smotteen&lassocode/generate_comparison.py`: Compares Standard SMOTE against SMOTEENN + LASSO across matched sample sizes.
+- `src/smotteen&lassocode/profile_smoteenn.py`: Profiling script measuring execution times across pipeline stages.
+- `results/smoteennresults.md`: Complete performance breakdown of the SMOTEENN + LASSO runs.
+- `results/comparison.md`: Head-to-head comparison and clinical analysis between Standard SMOTE and SMOTEENN + LASSO.
