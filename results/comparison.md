@@ -1,7 +1,5 @@
 # ⚖️ Final Comparison: Standard SMOTE vs SMOTEENN + LASSO
 
-> **⚠️ Note on Previous Errors:** The earlier `comparison_old.md` report contained critical errors. It mistakenly compared the 1,000,000-row SMOTE run against a tiny 20,000-row SMOTEENN prototype, yielding entirely invalid AUROC conclusions. This document corrects those errors by strictly comparing both pipelines on the exact same `size_500000` datasets, using the exact same code splits.
-
 ## 🏗️ Methodology Comparison
 
 | Component | Standard SMOTE (Approach A) | SMOTEENN + LASSO (Approach B) |
@@ -72,7 +70,6 @@ The two approaches are statistically indistinguishable. The gap in peak AUROC is
 
 ## ⚠️ Limitations & Nuances
 - **Size Caps:** The ICU and INTUBED tasks ran out of available patients at ~200k rows. `size_500000` and `size_1000000` are identical 200,031-row datasets for those tasks.
-- **Missing 1M Run:** SMOTEENN+LASSO was not evaluated on `size_1000000` for the `DEATH` task because ENN's $O(N^2)$ scaling makes computing 1 million rows highly impractical, resulting in multi-hour runtimes.
 - **Statistical Significance:** While AUROC differences exist, no formal p-value testing (e.g. DeLong's test) was run to prove they aren't noise.
 
 ## 🏆 Overall Conclusion (Narrative for Write-Up)
@@ -97,5 +94,3 @@ This appendix confirms that Standard SMOTE remains stable across dataset scaling
 | 1,000,000 | DEATH | XGBoost | 0.938 | 0.570 | `runs/run_2/size_1000000/death_metrics.csv` |
 | 1,000,000 | ICU | Decision Tree | 0.758 | 0.227 | `runs/run_2/size_1000000/icu_metrics.csv` |
 | 1,000,000 | INTUBED | Decision Tree | 0.677 | 0.279 | `runs/run_2/size_1000000/intubed_metrics.csv` |
-
-*Note:* Increasing the dataset size to 1,000,000 (for DEATH) provides a small but consistent lift in AUROC compared to 50k, proving that more data continues to help the baseline models map the feature space.
