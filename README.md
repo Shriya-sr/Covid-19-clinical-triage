@@ -1,34 +1,25 @@
 # COVID-19 Clinical Data-Based Patient Triage
 
-## Project Overview
-This Machine Learning mini-project tackles the challenge of **COVID-19 Patient Triage** by predicting three severe clinical outcomes:
-1. **ICU Admission**
-2. **Mechanical Ventilation (Intubation)**
-3. **Mortality**
+**Team:** Shashank Keshava Murthy (PES1UG24CS434), Shriya S R (PES1UG24CS449)  
+**Class and Section:** 5 H  
+**Problem statement:** Clinical Data-Based Patient Triage for COVID-19 (Mortality, ICU, and Mechanical Ventilation)
 
-The goal is to provide an "early triage" signal using strictly demographic and clinical information (comorbidities, age, sex, etc.) that would be reasonably available when assessing a patient upon presentation.
+## Problem Statement
+Predict three severe clinical outcomes for COVID-19 patients upon presentation: **Mortality (Death)**, **ICU Admission**, and **Mechanical Ventilation (Intubation)**. The task adapts the clinical triage framing from reference literature (*"CT-based Patient Triage of COVID-19"*) to tabular clinical records: build an interpretable linear baseline (Logistic Regression) and decision tree, scale to high-performing ensemble classifiers (Random Forest, XGBoost), resolve extreme class imbalance using SMOTE and validation-set threshold optimization ($F_{0.5}$ score), and evaluate against a comparative SMOTEENN + LASSO benchmark. We adapt the paper's triage formulation to tabular health data; we do not claim an exact replication of CT radiomics.
 
-This project was inspired by "CT-based Patient Triage of COVID-19" and adapts the underlying problem to a publicly available COVID-19 clinical dataset.
+## Key Challenges & Solutions
 
-## The Challenge & Our Solutions
+* **Data Leakage:**
+  * *Challenge:* Downstream clinical interventions (e.g., ICU admission) can falsely leak into other outcome predictions.
+  * *Solution:* Excluded `date_died`, `icu`, and `intubed` from all feature sets. Restricted ICU and Intubation tasks strictly to **hospitalized patients** (`patient_type = 2`), ensuring models evaluate clinical severity rather than hospitalization status.
 
-### 1. Data Leakage Prevention
-A significant challenge with clinical datasets is the risk of using downstream clinical decisions to predict other outcomes (e.g., using ICU admission to predict Intubation).
-**Solution:**
-- We excluded `date_died`, `icu`, and `intubed` from the feature sets of all predictive tasks.
-- Recognizing that non-hospitalized patients trivially have no ICU or Intubation records, we restricted the dataset to **hospitalized patients only** for these specific predictions, ensuring the model actually learns the clinical severity rather than just the hospitalization status.
+* **Severe Class Imbalance:**
+  * *Challenge:* Rare positive outcomes (~90% survival vs. ~10% severe) cause standard models to default to majority-class guessing.
+  * *Solution:* Applied **SMOTE** oversampling on the 70% training split. Tuned decision thresholds on the 15% validation set using the **$F_{0.5}$ score** to heavily favor precision and suppress hospital false alarms.
 
-### 2. Severe Class Imbalance
-Severe COVID-19 outcomes (ICU, Intubation, Death) are relatively rare, leading to highly imbalanced target variables (roughly 90% negative, 10% positive). Traditional models heavily favor accuracy by simply predicting the majority class ("No"), destroying precision and recall.
-**Solution:**
-- **SMOTE (Synthetic Minority Over-sampling Technique)**: Instead of just class weights, we utilized SMOTE to synthetically generate minority class samples during training, giving our models better boundary definitions.
-- **Threshold Tuning**: A custom evaluation pipeline was built that splits the data **70/15/15** (Train/Validation/Test). The probability decision threshold is dynamically optimized on the 15% Validation set to maximize the F1-score (balancing precision and recall), rather than relying on the default 0.5 threshold.
-
-### 3. Scaling & Versioning
-To test the robust scalability of the models, the pipeline is designed to iteratively train on datasets of varying sizes (50k, 100k, 500k, 1M rows).
-**Solution:**
-- Stratified sampling is applied to extract correctly distributed subsets of the data.
-- Every run generates a timestamped output directory (`results/runs/run_<timestamp>_size_<N>`), completely archiving the exact models, Confusion Matrices, ROC/PR curves, and an automated Markdown report of the run.
+* **Scalability & Experiment Tracking:**
+  * *Challenge:* Evaluating whether model stability and decision boundaries hold across small prototypes vs. massive populations.
+  * *Solution:* Built stratified subsets across 4 scales (**50k, 100k, 500k, and 1M rows**). Every execution automatically archives versioned run directories containing metric tables, ROC/PR curves, and automated Markdown reports.
 
 ## Machine Learning Models Used
 We evaluate four classification models inside a `scikit-learn` Pipeline with robust imputation and One-Hot Encoding:
@@ -36,6 +27,39 @@ We evaluate four classification models inside a `scikit-learn` Pipeline with rob
 - **Decision Tree**: For highly interpretable rule-based extraction.
 - **Random Forest**: An ensemble method that provides excellent feature importance tracking.
 - **XGBoost**: A powerful gradient-boosting framework known for handling tabular data and capturing complex, non-linear relationships in clinical datasets.
+
+## Setup & How to Run
+
+### 1. Prerequisites
+* **Python:** 3.8 to 3.11 recommended
+* **Git** installed on your system
+
+---
+
+### 2. Environment Setup
+
+Clone the repository and set up a virtual environment:
+
+```bash
+# Clone the repository
+git clone https://github.com/Shriya-sr/ML-miniproject-covid-19.git
+cd "ML-miniproject-covid-19"
+
+# Create a virtual environment
+python -m venv .venv
+
+# Activate the virtual environment
+# On Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+# On Windows (Command Prompt):
+.venv\Scripts\activate.bat
+# On macOS / Linux:
+source .venv/bin/activate
+
+# Install required packages
+pip install -r requirements.txt
+pip install imbalanced-learn joblib
+```
 
 ## Structure
 - `src/preprocessing.py`: Data loading, cleaning, and subset scaling.
@@ -46,25 +70,17 @@ We evaluate four classification models inside a `scikit-learn` Pipeline with rob
 ---
 ## Adaptation & Comparison: SMOTEENN and LASSO Methodology
 
-Following the methodology outlined in the reference literature (*"CT-based Patient Triage of COVID-19"*), we implemented an advanced comparative pipeline incorporating **SMOTEENN** and **LASSO** feature selection to contrast with our standard SMOTE approach.
+Following the reference literature, we evaluated a comparative pipeline combining **SMOTEENN** (hybrid over- and under-sampling) and **LASSO** ($L_1$ feature selection) against our Standard SMOTE baseline.
 
-### 1. SMOTEENN (SMOTE + Edited Nearest Neighbours)
-- **Concept:** While standard SMOTE generates synthetic minority instances along feature-space line segments, it can inadvertently introduce borderline noisy cases in overlapping regions. SMOTEENN couples SMOTE over-sampling with Edited Nearest Neighbours (ENN) under-sampling, removing synthetic and majority samples whose labels differ from their nearest neighbors.
-- **Application:** Fitted strictly on the 70% training split using multi-core nearest neighbor search (`EditedNearestNeighbours(n_jobs=-1)`). Validation and test sets remain unaltered to prevent data leakage.
-
-### 2. LASSO Feature Selection (L1 Regularization)
-- **Concept:** In the original study, LASSO was used to reduce high-dimensional CT radiomics feature spaces down to key predictive signatures.
-- **Implementation:** Integrated via scikit-learn's `SelectFromModel` using L1-penalized Logistic Regression with the `saga` solver (`C=1.0`, `max_iter=5000` to ensure convergence), selecting only features with non-zero coefficients before model training.
-
-### 3. Key Findings: Standard SMOTE vs. SMOTEENN + LASSO
-Experiments evaluated both pipelines across sample sizes (50k, 100k, and 500k rows) with dual thresholding strategies (default 0.5 vs. validation-tuned F0.5/F1):
-- **Predictive Performance (AUROC):**
-  - **Mortality (DEATH):** Statistically indistinguishable ranking performance across large data sizes (Peak AUROC: `0.937` Standard SMOTE vs. `0.939` SMOTEENN + LASSO with XGBoost).
-  - **ICU Admission:** Comparable peak performance (`0.758` Decision Tree vs. `0.757` SMOTEENN XGBoost).
-  - **Mechanical Ventilation (INTUBED):** Standard SMOTE maintained a higher discriminative power (`0.677` vs. `0.660` AUROC).
-- **Clinical & Computational Trade-off:**
-  - While SMOTEENN and LASSO excel in high-dimensional domains like CT radiomics by eliminating redundant features, our clinical dataset comprises only 17 tabular features. Aggressive neighbor pruning (ENN) and sparsity constraints (LASSO) risk discarding subtle clinical boundary signals that non-linear tree ensembles (XGBoost, Random Forest) leverage effectively.
-  - Furthermore, ENN exhibits quadratic $O(N^2)$ neighbor computation scaling, making Standard SMOTE significantly more scalable and computationally efficient without loss in diagnostic accuracy.
+* **SMOTEENN:** Couples SMOTE oversampling ($k=5$) with Edited Nearest Neighbours under-sampling ($k=3$) on the 70% training split to prune ambiguous borderline points.
+* **LASSO Selection:** Employs $L_1$-regularized Logistic Regression (`solver='saga'`, $C=1.0$) to select non-zero features before classifier training.
+---
+### Key Benchmark Findings (500k Cohort)
+* **Mortality (DEATH):** Statistically identical discrimination across pipelines (Peak AUROC: **0.937** Standard SMOTE vs. **0.939** SMOTEENN + LASSO with XGBoost).
+* **ICU & Intubation:** Standard SMOTE outperformed the complex hybrid across operational metrics:
+  * **ICU Admission:** AUROC 0.758 vs. 0.757; Precision **38.1%** vs. 34.7%.
+  * **Intubation:** AUROC **0.677** vs. 0.660; Precision **30.3%** vs. 28.8%.
+> **Takeaway:** While SMOTEENN and LASSO are effective for high-dimensional domains (e.g., CT radiomics), aggressive ENN sample pruning and LASSO sparsity constraints discard subtle boundary signals in compact 17-feature tabular data. Furthermore, ENN's $\mathcal{O}(N^2)$ distance scaling makes Standard SMOTE substantially faster and more computationally scalable without loss in diagnostic accuracy.
 
 ### SMOTEENN & LASSO Code Structure
 - `src/smotteen&lassocode/run_smoteenn_lasso_sizes.py`: Pipeline running SMOTEENN + LASSO across 50k, 100k, and 500k subsets.
